@@ -1,75 +1,58 @@
-import math
 import random
+from biblioteca_proyecto import (
+    crear_matriz_plan,
+    formatear_ejercicio,
+    promedio_por_columna,
+)
 
-# ==============================================================================
-# SECCIÓN 1: NUTRICIÓN Y CÁLCULOS BIOMÉTRICOS
-# ==============================================================================
+ARCHIVO_HISTORIAL = "historial_entrenamientos.txt"
+
 
 def calcular_bmr(peso, estatura, edad, sexo):
-    #Calcular tasa metabolica basal
-    #Formula en hombres: TMB = (10 * peso) + (6.25 * estatura) - (5 * edad) + 5
-    if sexo == "M" or sexo == "m":
+    """Calcula la Tasa Metabólica Basal (BMR)."""
+    if sexo.strip().upper() == "M":
         bmr = (10 * peso) + (6.25 * estatura) - (5 * edad) + 5
-    #Formula en mujeres: TMB = bmr = (10 * peso) + (6.25 * estatura) - (5 * edad) - 161
     else:
-        bmr = bmr = (10 * peso) + (6.25 * estatura) - (5 * edad) - 161
-    return bmr   
-    
-def calcular_tdee(bmr, nivel_actividad):
-    #Calcula el Gasto Energético Total Diario (TDEE)
-    #Formula BMR * nivel de actividad
-    return bmr * nivel_actividad
+        bmr = (10 * peso) + (6.25 * estatura) - (5 * edad) - 161
+    return round(bmr, 1)
+
+
+def calcular_tdee(bmr, factor_actividad):
+    """Calcula el gasto energético diario total (TDEE)."""
+    return round(bmr * factor_actividad, 1)
+
 
 def calcular_calorias_objetivo(tdee, objetivo):
-    """
-    Ajusta el consumo calórico diario según la meta física seleccionada:
-    1: Definición (déficit calórico)
-    2: Mantenimiento
-    3: Volumen (superávit calórico)
-    """
-    if objetivo == 1:
-        calorias = tdee - 500
-    elif objetivo == 3:
-        calorias = tdee + 300
-    else:
-        calorias = tdee
-    return calorias
+    """Ajusta calorías según objetivo: 1=Definición, 2=Mantenimiento, 3=Volumen."""
+    match objetivo:
+        case 1:
+            return round(tdee - 500, 1)
+        case 3:
+            return round(tdee + 300, 1)
+        case _:
+            return round(tdee, 1)
 
-def calcular_macronutrientes(peso, calorias_objetivo):
 
-    #Calcula la distribución recomendada de proteínas, grasas y carbohidratos en gramos.
+def calcular_macros(peso, calorias_obj):
+    """Calcula proteína, carbohidratos y grasas en gramos."""
+    proteina = round(peso * 2.0, 1)
+    grasas = round(peso * 0.9, 1)
+    carbos = round(max(calorias_obj - (proteina * 4 + grasas * 9), 0.0) / 4, 1)
+    return proteina, carbos, grasas
 
-    proteina_g = peso * 2.0
-    grasas_g = peso * 0.9
-    
-    # Las calorías restantes se asignan a carbohidratos (4 kcal por gramo)
-    calorias_restantes = calorias_objetivo - ((proteina_g * 4) + (grasas_g * 9))
-    carbohidratos_g = calorias_restantes / 4
-    
-    return proteina_g, carbohidratos_g, grasas_g
 
-# ==============================================================================
-# SECCIÓN 2: FUERZA, RENDIMIENTO Y GENERACIÓN DE RUTINAS
-# ==============================================================================
+def calcular_1rm(peso, reps):
+    """Estima el 1RM con la fórmula de Epley."""
+    if reps <= 1:
+        return round(float(peso), 1)
+    return round(peso * (1 + reps / 30), 1)
 
-def calcular_1rm(peso_cargado, repeticiones):
-    """
-    Estima la fuerza máxima teórica (1RM) utilizando la Fórmula de Epley.
-    """
-    if repeticiones == 1:
-        return peso_cargado
-    else:
-        return peso_cargado * (1 + (repeticiones / 30))
-    
-def clasificar_fuerza():
-    """
-    Evalúa el nivel de fuerza relativa 
-    comparando el 1RM estimado contra el peso corporal del usuario.
-    """
+
+def clasificar_fuerza(rm, peso_corporal):
+    """Clasifica el nivel de fuerza relativa respecto al peso corporal."""
     if peso_corporal <= 0:
-        return "Sin clasificar (Registre su peso en la Opción 1)"
-    
-    ratio = rm_estimado / peso_corporal
+        return "Sin peso registrado (registra tu perfil en Opción 1)"
+    ratio = rm / peso_corporal
     if ratio < 0.75:
         return "Principiante"
     elif ratio < 1.25:
@@ -78,164 +61,175 @@ def clasificar_fuerza():
         return "Avanzado"
     else:
         return "Élite"
-    
-def generar_rutina_aleatoria():
-    """
-    Utiliza listas, random.shuffle() y manejo de cadenas 
-    (.split() y .join()) para crear una rutina sugerida de entrenamiento.
-    """
-    ejercicios_base = "Press de Banca,Sentadilla Libre,Peso Muerto,Dominadas,Press Militar,Remo con Barra"
-    # Convertimos la cadena separada por comas en una lista usando .split()
-    lista_ejercicios = ejercicios_base.split(",")
-    
-    # Mezclamos aleatoriamente el orden de los ejercicios con shuffle()
-    random.shuffle(lista_ejercicios)
-    
-    # Seleccionamos los primeros 4 ejercicios y los unimos con formato usando .join()
-    rutina_del_dia = " -> ".join(lista_ejercicios[:4])
-    print("\n--- RUTINA SUGERIDA DEL DÍA ---")
-    print(f"Orden de ejecución: {rutina_del_dia}")
 
-# ==============================================================================
-# SECCIÓN 3: GESTIÓN DE HISTORIAL (LISTAS DE LISTAS) Y FUNCIONES PENDIENTES
-# ==============================================================================
+
+def generar_rutina():
+    """Genera una rutina mezclando ejercicios con split, shuffle y join."""
+    base = "Press de Banca,Sentadilla Libre,Peso Muerto,Dominadas,Press Militar,Remo con Barra"
+    ejercicios = [formatear_ejercicio(e) for e in base.split(",")]
+    random.shuffle(ejercicios)
+    print("\nRutina sugerida para hoy:", " -> ".join(ejercicios[:4]))
+
+
+def cargar_historial(nombre_archivo=ARCHIVO_HISTORIAL):
+    """Lee el historial desde un archivo de texto ('r')."""
+    historial = []
+    try:
+        archivo = open(nombre_archivo, "r", encoding="utf-8")
+        for linea in archivo:
+            partes = linea.strip().split("|")
+            if len(partes) == 5:
+                historial.append([
+                    formatear_ejercicio(partes[0]),
+                    float(partes[1]),
+                    int(partes[2]),
+                    float(partes[3]),
+                    partes[4].strip(),
+                ])
+        archivo.close()
+    except FileNotFoundError:
+        pass
+    return historial
+
+
+def guardar_historial(historial, nombre_archivo=ARCHIVO_HISTORIAL):
+    """Guarda el historial en un archivo de texto ('w')."""
+    archivo = open(nombre_archivo, "w", encoding="utf-8")
+    for reg in historial:
+        archivo.write(f"{reg[0]}|{reg[1]}|{reg[2]}|{reg[3]}|{reg[4]}\n")
+    archivo.close()
+
+
 def mostrar_historial(historial):
-    """
-    Nueva funcionalidad (Avance 3): Recorre la lista de listas 'historial' 
-    usando enumerate() para desplegar cada entrenamiento registrado.
-    """
-    print("\n--- HISTORIAL DE ENTRENAMIENTOS (SESIÓN ACTUAL) ---")
-    if len(historial) == 0:
-        print("Aún no hay entrenamientos registrados en esta sesión.")
+    """Muestra el historial usando enumerate() y ordena por 1RM con sorted()."""
+    print("\n--- HISTORIAL DE ENTRENAMIENTOS ---")
+    if not historial:
+        print("No hay registros guardados.")
         return
 
-    # Cada elemento 'registro' es una sublista: [ejercicio, peso, reps, 1rm, nivel]
-    for indice, registro in enumerate(historial):
-        print(f"{indice + 1}. Ejercicio: {registro[0]} | Peso: {registro[1]} kg | "
-              f"Reps: {registro[2]} | 1RM Est.: {registro[3]} kg ({registro[4]})")
+    for i, reg in enumerate(historial, start=1):
+        print(f"{i}. {reg[0]} | {reg[1]} kg x {reg[2]} reps | 1RM: {reg[3]} kg ({reg[4]})")
+
+    ordenado = sorted(historial, key=lambda x: x[3], reverse=True)
+    print(f"\nMejor marca registrada: {ordenado[0][0]} con {ordenado[0][3]} kg de 1RM.")
 
 
-def guardar_historial_entrenamiento():
-    
-    """
-    Función pendiente: Guardará los registros diarios en un archivo local.
-    """
-    
-def grafico_de_progreso():
-    """
-    Función pendiente: Generará reportes visuales del progreso del usuario.
-    """
+def mostrar_matriz_progreso(historial):
+    """Genera y recorre una matriz 4xN de progresión a partir del historial."""
+    print("\n--- MATRIZ DE PROGRESIÓN DE CARGAS (4 SEMANAS) ---")
+    print("¿Qué hace esta tabla?")
+    print("Toma hasta 3 ejercicios de tu historial y calcula cuánto peso (en kg)")
+    print("debes levantar cada semana (subiendo 2.5% semanal) para progresar de forma segura.\n")
 
-# ==============================================================================
-# SECCIÓN 4: FUNCIÓN PRINCIPAL Y CONTROL DE FLUJO
-# ==============================================================================
+    if not historial:
+        print("Aún no tienes ejercicios guardados. Registra al menos uno en la Opción 2.")
+        return
+
+    ejercicios = []
+    for reg in historial:
+        if reg[0] not in ejercicios and len(ejercicios) < 3:
+            ejercicios.append(reg[0])
+
+    mejor_1rm = max(reg[3] for reg in historial)
+    matriz = crear_matriz_plan(ejercicios, round(mejor_1rm * 0.75, 1))
+
+    print("Columnas (Ejercicios):", " | ".join(ejercicios))
+    for semana, fila in enumerate(matriz, start=1):
+        cargas = " | ".join(f"{peso} kg" for peso in fila)
+        print(f"Semana {semana}: {cargas}")
+
+    print("\nPromedio de carga por ejercicio durante el mes:")
+    for ej, prom in promedio_por_columna(matriz, ejercicios):
+        print(f"  - {ej}: {prom} kg")
+
+
 def main():
-    # Lista para almacenar los datos del usuario:
-    # (nombre, edad, peso, estatura, sexo, calorias_obj, lista_macros)
-    perfil_usuario = []
-    
-    # lista de listas para almacenar varios registros de fuerza
-    # (nombre_ejercicio, peso_cargado, repeticiones, rm_estimado, nivel_fuerza)
-    historial_entrenamientos = []
-    
-    niveles_actividad = [
-        ["Sedentario (poco o nada de ejercicio)", 1.2],
-        ["Ligero (1-3 días/semana)", 1.375],
-        ["Moderado (3-5 días/semana)", 1.55],
-        ["Alto (6-7 días/semana)", 1.725]
+    perfil = []
+    historial = cargar_historial()
+    actividades = [
+        ["Sedentario", 1.2, "Trabajo de escritorio, casi sin ejercicio"],
+        ["Ligero", 1.375, "Ejercicio ligero o deporte 1-3 días/semana"],
+        ["Moderado", 1.55, "Entrenamiento moderado 3-5 días/semana"],
+        ["Alto", 1.725, "Entrenamiento intenso 6-7 días/semana o trabajo físico"],
     ]
-    
+
     opcion = 0
-    
     while opcion != 6:
-        print("\n==============================================")
-        print("        GESTOR DE RENDIMIENTO FÍSICO          ")
-        print("==============================================")
-        print("1. Registrar perfil y calcular nutrición")
-        print("2. Calcular estimación de fuerza (1RM) y guardar")
-        print("3. Ver historial de sesión / Eliminar último")
-        print("4. Generar rutina aleatoria sugerida")
-        print("5. Exportar datos / Reporte gráfico (Pendiente)")
-        print("6. Salir")
-        
-        opcion = int(input("Seleccione una opción (1-6): "))
-        
+        print("\n=== GESTOR DE RENDIMIENTO FÍSICO ===")
+        print("1. Perfil y nutrición")
+        print("2. Calcular 1RM y guardar")
+        print("3. Ver historial / Borrar último")
+        print("4. Rutina aleatoria")
+        print("5. Matriz de progresión")
+        print("6. Salir y guardar")
+
+        opcion = int(input("Elige una opción (1-6): "))
+
         match opcion:
             case 1:
-                print("REGISTRO DE DATOS Y NUTRICIÓN")
-                nombre = input("Ingrese su nombre: ").strip().title()
-                edad = int(input("Ingrese su edad en años: "))
-                peso_usuario = float(input("Ingrese su peso actual en kg: "))
-                estatura = float(input("Ingrese su estatura en cm: "))
-                sexo = input("Ingrese su sexo biológico (M/F): ").strip().upper()
+                print("\n--- REGISTRO DE PERFIL Y NUTRICIÓN ---")
+                nombre = input("Nombre: ").strip().title()
+                edad = int(input("Edad (años): "))
+                peso = float(input("Peso corporal (kg): "))
+                estatura = float(input("Estatura (cm): "))
+                sexo = input("Sexo biológico (M/F): ").strip().upper()
 
-                print("\nSeleccione su nivel de actividad diaria:")
-                for idx, nivel in enumerate(niveles_actividad):
-                    print(f"{idx + 1}. {nivel[0]}")
-                opcion_act = int(input("Opción (1-4): "))
-                factor_actividad = niveles_actividad[opcion_act - 1][1]
+                print("\nSelecciona tu nivel de actividad diaria:")
+                for i, act in enumerate(actividades, start=1):
+                    print(f"  {i}. {act[0]} ({act[1]}) -> {act[2]}")
+                factor = actividades[int(input("Actividad (1-4): ")) - 1][1]
 
-                print("\nSeleccione su objetivo principal:")
-                print("1: Definición")
-                print("2: Mantenimiento")
-                print("3: Volumen")
-                objetivo = int(input("Opción: "))
-                
-                # Cálculos nutricionales
-                bmr = calcular_bmr(peso_usuario, estatura, edad, sexo)
-                tdee = calcular_tdee(bmr, factor_actividad)
-                calorias_obj = round(calcular_calorias_objetivo(tdee, objetivo), 1)
-                macros = calcular_macronutrientes(peso_usuario, calorias_obj)
-                
-                # Actualizamos la lista del perfil del usuario
-                perfil_usuario = [nombre, edad, peso_usuario, estatura, sexo, calorias_obj, macros]
-                
-                print(f"\n¡Perfil actualizado para {perfil_usuario[0]}!")
-                print(f"TMB: {round(bmr, 1)} kcal | TDEE: {round(tdee, 1)} kcal")
-                print(f"Calorías Objetivo: {calorias_obj} kcal/día")
+                print("\nSelecciona tu objetivo físico:")
+                print("  1. Definición (bajar grasa / déficit calórico)")
+                print("  2. Mantenimiento (conservar peso actual)")
+                print("  3. Volumen (ganar masa muscular / superávit)")
+                objetivo = int(input("Objetivo (1-3): "))
+
+                bmr = calcular_bmr(peso, estatura, edad, sexo)
+                tdee = calcular_tdee(bmr, factor)
+                calorias = calcular_calorias_objetivo(tdee, objetivo)
+                macros = calcular_macros(peso, calorias)
+                perfil = [nombre, peso, calorias, macros]
+
+                print(f"\n{nombre} | BMR: {bmr} kcal | TDEE: {tdee} kcal | Meta: {calorias} kcal/día")
                 print(f"Macros -> Proteína: {macros[0]}g | Carbohidratos: {macros[1]}g | Grasas: {macros[2]}g")
-                
+
             case 2:
-                print("\n--- CÁLCULO Y REGISTRO DE FUERZA (1RM) ---")
-                # Uso de .strip() y .capitalize() para formatear el nombre del ejercicio
-                ejercicio = input("Nombre del ejercicio (ej. Press banca): ").strip().capitalize()
-                peso_cargado = float(input("Peso levantado (kg): "))
-                repeticiones = int(input("Repeticiones realizadas: "))
-                
-                rm = calcular_1rm(peso_cargado, repeticiones)
-                
-                # Verificamos si existe peso registrado en perfil_usuario para clasificar fuerza
-                peso_corp = perfil_usuario[2] if len(perfil_usuario) > 0 else 0.0
+                print("\n--- CÁLCULO DE FUERZA MÁXIMA (1RM) ---")
+                print("Ingresa un ejercicio que hayas hecho y con cuánto peso/repeticiones lo lograste.")
+                print("Ejemplos: Press de banca, Sentadilla libre, Peso muerto, Dominadas.")
+                ejercicio = formatear_ejercicio(input("Nombre del ejercicio: "))
+                peso = float(input("Peso levantado (kg): "))
+                reps = int(input("Repeticiones completadas (1-30): "))
+
+                rm = calcular_1rm(peso, reps)
+                peso_corp = perfil[1] if len(perfil) > 1 else 0.0
                 nivel = clasificar_fuerza(rm, peso_corp)
-                
-                # Agregamos una sublista a la lista de listas 'historial_entrenamientos' con append()
-                nuevo_registro = [ejercicio, peso_cargado, repeticiones, rm, nivel]
-                historial_entrenamientos.append(nuevo_registro)
-                
-                print(f"\nResultado para {ejercicio}: 1RM estimado = {rm} kg | Nivel: {nivel}")
-                print("Registro guardado en el historial de la sesión.")
-                
+
+                historial.append([ejercicio, peso, reps, rm, nivel])
+                guardar_historial(historial)
+                print(f"\nGuardado: {ejercicio} -> Tu 1RM estimado es {rm} kg ({nivel}).")
+
             case 3:
-                mostrar_historial(historial_entrenamientos)
-                if len(historial_entrenamientos) > 0:
-                    borrar = input("\n¿Desea eliminar el último registro guardado? (S/N): ").strip().upper()
-                    if borrar == "S":
-                        # Uso de .pop() para remover el último elemento de la lista de listas
-                        eliminado = historial_entrenamientos.pop()
-                        print(f"Se eliminó el registro de: {eliminado[0]} ({eliminado[3]} kg).")
-            
+                mostrar_historial(historial)
+                if historial and input("\n¿Deseas borrar el último registro? (S/N): ").strip().upper() == "S":
+                    eliminado = historial.pop()
+                    guardar_historial(historial)
+                    print(f"Eliminado: {eliminado[0]}")
+
             case 4:
-                generar_rutina_aleatoria()
+                generar_rutina()
 
             case 5:
-                guardar_historial_archivo(historial_entrenamientos)
-                grafico_de_progreso(historial_entrenamientos)
+                mostrar_matriz_progreso(historial)
 
             case 6:
-                nombre_despedida = perfil_usuario[0] if len(perfil_usuario) > 0 else "Atleta"
-                print(f"\nCerrando sesión. ¡Excelente entrenamiento, {nombre_despedida}!")
+                guardar_historial(historial)
+                print("Historial guardado en 'historial_entrenamientos.txt'. ¡Hasta luego!")
 
             case _:
-                print("\nOpción no válida. Por favor intente de nuevo.")
-            
-main()       
+                print("Opción no válida.")
+
+
+if __name__ == "__main__":
+    main()
