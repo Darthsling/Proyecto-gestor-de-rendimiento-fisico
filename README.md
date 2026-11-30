@@ -5,7 +5,7 @@ Proyecto integrador final desarrollado en Python para la materia **TC1038 (Pensa
 ## Autor
 * **Nombre:** Andrés Mazariegos Hickman
 * **Curso:** TC1038 — Proyecto Integrador Final
-* **Repositorio:** `[https://github.com/Darthsling/Proyecto-gestor-de-rendimiento-fisico](https://github.com/Darthsling/Proyecto-gestor-de-rendimiento-fisico)`
+* **Repositorio:** [`[https://github.com/Darthsling/Proyecto-gestor-de-rendimiento-fisico](https://github.com/Darthsling/Proyecto-gestor-de-rendimiento-fisico)`](https://github.com/Darthsling/Proyecto-gestor-de-rendimiento-fisico/tree/main)
 
 ## Estructura del Proyecto
 * `proyecto_final.py`: Programa principal que gestiona el menú interactivo (`match/case`), los cálculos biométricos y nutricionales, el registro de 1RM, la persistencia de datos y la visualización de matrices.
